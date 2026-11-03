@@ -42,7 +42,6 @@ from sdcm.utils.common import (
 )
 from sdcm.utils.distro import Distro
 from sdcm.utils.nemesis_utils.indexes import get_column_names
-from sdcm.utils.version_utils import ComparableScyllaVersion
 from unit_tests.dummy_remote import DummyRemote
 from unit_tests.lib.events_utils import EventsUtilsMixin
 from unit_tests.test_utils_common import DummyNode
@@ -1117,18 +1116,10 @@ def test_get_tables_with_sstable_folder_matches_snapshot(docker_scylla, params, 
         )
         docker_scylla.run_nodetool("flush")
 
-        def is_virtual_tables_get_snapshot():
-            """
-            Scylla commit https://github.com/scylladb/scylladb/commit/24589cf00cf8f1fae0b19a2ac1bd7b637061301a
-            has stopped creating snapshots for virtual tables.
-            hence we need to filter them out when compare tables to snapshot content.
-            """
-            return ComparableScyllaVersion(docker_scylla.scylla_version) >= "2024.3.0-dev"
-
         ks_cf = [k_c.replace('"', "") for k_c in cluster.get_any_ks_cf_list(docker_scylla, filter_empty_tables=False)]
-        if is_virtual_tables_get_snapshot():
-            tables_with_folder = docker_scylla.get_tables_with_sstable_folder()
-            ks_cf = [k_c for k_c in ks_cf if k_c in tables_with_folder]
+        # virtual tables have no snapshots (scylladb/scylladb@24589cf00cf8), so filter them out
+        tables_with_folder = docker_scylla.get_tables_with_sstable_folder()
+        ks_cf = [k_c for k_c in ks_cf if k_c in tables_with_folder]
         keyspace_table = [k_c.split(".") for k_c in ks_cf]
 
         result = docker_scylla.run_nodetool("snapshot")

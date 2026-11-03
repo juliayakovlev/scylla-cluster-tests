@@ -105,7 +105,7 @@ class ConfigurationTests(unittest.TestCase):
     def test_05_docker(self):
         os.environ["SCT_CLUSTER_BACKEND"] = "docker"
         os.environ["SCT_USE_MGMT"] = "false"
-        os.environ["SCT_SCYLLA_VERSION"] = "3.0.3"
+        os.environ["SCT_SCYLLA_VERSION"] = "2026.1.0"
 
         conf = sct_config.SCTConfiguration()
         conf.verify_configuration()
@@ -983,7 +983,7 @@ class ConfigurationTests(unittest.TestCase):
         os.environ["SCT_REGION_NAME"] = "eu-north-1"
         os.environ["SCT_AVAILABILITY_ZONE"] = "b,c"
         os.environ["SCT_CLUSTER_BACKEND"] = "k8s-eks"
-        os.environ["SCT_SCYLLA_VERSION"] = "5.2.0"
+        os.environ["SCT_SCYLLA_VERSION"] = "2026.1.0"
         os.environ["SCT_K8S_SCYLLA_OPERATOR_HELM_REPO"] = "https://storage.googleapis.com/scylla-operator-charts/latest"
         os.environ["SCT_K8S_SCYLLA_OPERATOR_CHART_VERSION"] = "latest"
         conf = sct_config.SCTConfiguration()
@@ -1305,12 +1305,15 @@ class ConfigurationTests(unittest.TestCase):
 
         assert "Option manager_version is not appendable" == str(context.value)
 
-    @staticmethod
-    def test_36_update_config_based_on_version():
-        conf = sct_config.SCTConfiguration()
-        conf.verify_configuration()
-        conf.scylla_version = "2025.1.0~dev"
-        conf.update_config_based_on_version()
+    def test_36_update_config_based_on_version(self):
+        for version, expected in [("2025.1.0~dev", True), ("2024.2.0", False), ("latest", False), (None, False)]:
+            with self.subTest(version=version):
+                conf = sct_config.SCTConfiguration()
+                conf.verify_configuration()
+                conf["experimental_features"] = []
+                conf.scylla_version = version
+                conf.update_config_based_on_version()
+                assert ("views-with-tablets" in conf.get("experimental_features")) is expected
 
     @staticmethod
     def test_37_validates_single_thread_count_for_all_throttle_steps():

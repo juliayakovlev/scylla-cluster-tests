@@ -88,29 +88,26 @@ class UpgradeBaseVersion:
         LOGGER.info("Getting supported scylla base versions...")
         source_available_base_version = []
 
-        source_available_release_list = supported_versions
-
         # The major version of unstable scylla, eg: 2021.2.dev, 2021.1
         version = self.scylla_version
 
         if version in supported_versions:
-            # The dest version is a released opensource version
-            idx = source_available_release_list.index(version)
+            idx = supported_versions.index(version)
             if idx != 0:
                 lts_version = re.compile(r"\d{4}\.1")  # lts = long term support
                 sts_version = re.compile(r"\d{4}\.[2345]")  # sts = short term support
 
-                if sts_version.search(version) or ComparableScyllaVersion(version) < "2023.1":
+                if sts_version.search(version):
                     # for short term version we need to support upgrade from last version only
-                    source_available_base_version += source_available_release_list[idx - 1 :][:2]
+                    source_available_base_version += supported_versions[idx - 1 :][:2]
                 elif lts_version.search(version):
                     # for long term version we need to support last version + last LTS version
-                    source_available_base_version += source_available_release_list[idx - 1 : idx]
+                    source_available_base_version += supported_versions[idx - 1 : idx]
                     source_available_base_version.append(
                         next(
                             (
                                 _version
-                                for _version in reversed(source_available_release_list[:idx])
+                                for _version in reversed(supported_versions[:idx])
                                 if lts_version.search(_version)
                             ),
                             None,
@@ -123,9 +120,9 @@ class UpgradeBaseVersion:
 
         elif version == "master":
             # add 2 last enterprise versions, since one of them might be only rc version, and we'll need to filter it out
-            source_available_base_version.extend(source_available_release_list[-2:])
+            source_available_base_version.extend(supported_versions[-2:])
         elif re.match(r"\d+.\d+", version):
-            relevant_versions = [v for v in source_available_release_list if ComparableScyllaVersion(v) < version]
+            relevant_versions = [v for v in supported_versions if ComparableScyllaVersion(v) < version]
             # If dest version is smaller than the first supported release,
             # it might be an invalid dest version
             source_available_base_version.append(relevant_versions[-1])

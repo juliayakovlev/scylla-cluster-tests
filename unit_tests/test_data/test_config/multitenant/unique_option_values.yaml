@@ -1,7 +1,7 @@
 test_duration: 300
 user_prefix: 'longevity-scylla-operator-3h-multitenant'
 n_db_nodes: 4
-scylla_version: "5.0.2"
+scylla_version: "2026.1.0"
 k8s_tenants_num: 2
 
 # Stress options

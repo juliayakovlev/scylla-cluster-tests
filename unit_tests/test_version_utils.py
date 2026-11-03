@@ -1024,13 +1024,11 @@ def test_docker_version_detection():
     [
         # Full version tags → nightly repos
         ("2026.1.0~dev-0.20260119.4cde34f6f20b", "scylladb/scylla-nightly"),
-        ("5.2.0-dev-0.20220829.67c91e8bcd61", "scylladb/scylla-nightly"),
         # Branch/latest versions
         ("latest", "scylladb/scylla-nightly"),
         ("master:latest", "scylladb/scylla-nightly"),
         # Simple versions
-        ("5.2.1", "scylladb/scylla"),  # Release version
-        ("2024.2.0", "scylladb/scylla-enterprise"),  # Release version
+        ("2026.1.3", "scylladb/scylla"),  # Release version
     ],
 )
 def test_docker_version_routing_logic(version, expected_repo):
@@ -1049,6 +1047,13 @@ def test_docker_full_version_string_preservation():
 
     # Verify the full tag is preserved
     assert parsed.full_tag == full_version, "Full version tag should be preserved for Docker image matching"
+
+
+@pytest.mark.parametrize("version", ["6.2.3", "2024.2.13", "2024.2.5-0.20250221.cb9e2a54ae6d-1"])
+def test_docker_repo_rejects_pre_source_available_versions(version):
+    """Versions older than 2025.1 have no docker repo anymore and raise."""
+    with pytest.raises(ValueError, match="Unsupported scylla version"):
+        get_scylla_docker_repo_from_version(version)
 
 
 class TestLatestUnifiedPackage:
