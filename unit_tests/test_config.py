@@ -1310,7 +1310,6 @@ class ConfigurationTests(unittest.TestCase):
         conf = sct_config.SCTConfiguration()
         conf.verify_configuration()
         conf.scylla_version = "2025.1.0~dev"
-        conf.is_enterprise = True
         conf.update_config_based_on_version()
 
     @staticmethod

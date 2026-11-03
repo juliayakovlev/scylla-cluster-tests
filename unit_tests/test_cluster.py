@@ -369,7 +369,6 @@ class TestBaseNodeGetScyllaVersion(unittest.TestCase):
         self.assertEqual("4.4.dev-0.20200205.2816404f575 with build-id xxx", self.node.scylla_version_detailed)
 
     def test_scylla_enterprise(self):
-        self.node.is_enterprise = True
         self.node.remoter = VersionDummyRemote(
             self,
             (
@@ -381,7 +380,6 @@ class TestBaseNodeGetScyllaVersion(unittest.TestCase):
         self.assertEqual("2019.1.4-0.20191217.b59e92dbd with build-id xxx", self.node.scylla_version_detailed)
 
     def test_scylla_enterprise_no_scylla_binary(self):
-        self.node.is_enterprise = True
         self.node.is_product_enterprise = True
         self.node.remoter = VersionDummyRemote(
             self,
@@ -1125,10 +1123,7 @@ def test_get_tables_with_sstable_folder_matches_snapshot(docker_scylla, params, 
             has stopped creating snapshots for virtual tables.
             hence we need to filter them out when compare tables to snapshot content.
             """
-            if docker_scylla.is_enterprise:
-                return ComparableScyllaVersion(docker_scylla.scylla_version) >= "2024.3.0-dev"
-            else:
-                return ComparableScyllaVersion(docker_scylla.scylla_version) >= "6.3.0-dev"
+            return ComparableScyllaVersion(docker_scylla.scylla_version) >= "2024.3.0-dev"
 
         ks_cf = [k_c.replace('"', "") for k_c in cluster.get_any_ks_cf_list(docker_scylla, filter_empty_tables=False)]
         if is_virtual_tables_get_snapshot():

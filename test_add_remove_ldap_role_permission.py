@@ -33,8 +33,6 @@ class AddRemoveLdapRolePermissionTest(LongevityTest, LdapUtilsMixin):
         InfoEvent(message=f"Starting C-S stress load: {background_write_cmd}").publish()
         stress_queue.append(self.run_stress_thread(stress_cmd=background_write_cmd, round_robin=True))
 
-        if not node.is_enterprise:
-            raise ValueError("Cluster is not enterprise. LDAP is supported only for enterprise. aborting.")
         if self.params.get("use_ldap_authentication"):
             raise ValueError("Skipping this test with use_ldap_authentication because of scylla-enterprise#2641")
         if not self.params.get("use_ldap_authorization"):

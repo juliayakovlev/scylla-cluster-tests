@@ -881,8 +881,6 @@ class Nemesis(NemesisFlags):
         """
         if not self.cluster.params.get("prepare_saslauthd"):
             raise UnsupportedNemesis("SaslauthdAuthenticator can't work without saslauthd environment")
-        if not self.cluster.nodes[0].is_enterprise:
-            raise UnsupportedNemesis("SaslauthdAuthenticator is only supported by Scylla Enterprise")
 
         with self.target_node.remote_scylla_yaml() as scylla_yml:
             orig_auth = scylla_yml.authenticator
@@ -1150,8 +1148,6 @@ class Nemesis(NemesisFlags):
     def disrupt_ldap_connection_toggle(self):
         if not self.cluster.params.get("use_ldap_authorization"):
             raise UnsupportedNemesis("Cluster is not configured to run with LDAP authorization, hence skipping")
-        if not self.target_node.is_enterprise:
-            raise UnsupportedNemesis("Cluster is not enterprise. LDAP is supported only for enterprise. Skipping")
         if not self.cluster.params.get("ldap_server_type") == LdapServerType.OPENLDAP:
             raise UnsupportedNemesis("This nemesis is supported only for open-Ldap. Skipping")
 
@@ -1166,8 +1162,6 @@ class Nemesis(NemesisFlags):
     def disrupt_disable_enable_ldap_authorization(self):
         if not self.cluster.params.get("use_ldap_authorization"):
             raise UnsupportedNemesis("Cluster is not configured to run with LDAP authorization, hence skipping")
-        if not self.target_node.is_enterprise:
-            raise UnsupportedNemesis("Cluster is not enterprise. LDAP is supported only for enterprise. Skipping")
 
         ldap_config = {
             "role_manager": "",
@@ -1914,9 +1908,6 @@ class Nemesis(NemesisFlags):
         # Temporary solution. We do not want to run SLA nemeses during not-SLA test until the feature is stable
         if not self.cluster.params.get("sla"):
             raise UnsupportedNemesis("SLA nemesis can be run during SLA test only")
-
-        if not self.cluster.nodes[0].is_enterprise:
-            raise UnsupportedNemesis("SLA feature is only supported by Scylla Enterprise")
 
         if not self.cluster.params.get("authenticator"):
             raise UnsupportedNemesis("SLA feature can't work without authenticator")
@@ -3227,15 +3218,7 @@ class Nemesis(NemesisFlags):
             chosen_snapshot_size = random.choice(fitting_snapshot_sizes)
             all_snapshots_per_region = snapshot_groups_by_size[chosen_snapshot_size]["snapshots"][region]
 
-            if self.cluster.nodes[0].is_enterprise:
-                snapshot_tag = random.choice(list(all_snapshots_per_region.keys()))
-            else:
-                oss_snapshots = [
-                    snapshot_key
-                    for snapshot_key, snapshot_value in all_snapshots_per_region.items()
-                    if snapshot_value["scylla_product"] == "oss"
-                ]
-                snapshot_tag = random.choice(oss_snapshots)
+            snapshot_tag = random.choice(list(all_snapshots_per_region.keys()))
 
             snapshot_info = all_snapshots_per_region[snapshot_tag]
             snapshot_info.update(
@@ -3609,10 +3592,7 @@ class Nemesis(NemesisFlags):
             has stopped creating snapshots for virtual tables.
             hence we need to filter them out when compare tables to snapshot content.
             """
-            if self.target_node.is_enterprise:
-                return ComparableScyllaVersion(self.target_node.scylla_version) >= "2024.3.0-dev"
-            else:
-                return ComparableScyllaVersion(self.target_node.scylla_version) >= "6.3.0-dev"
+            return ComparableScyllaVersion(self.target_node.scylla_version) >= "2024.3.0-dev"
 
         def get_ks_cf():
             """Return the "ks.table" names expected in a '-kc' or full snapshot.
@@ -3770,14 +3750,12 @@ class Nemesis(NemesisFlags):
         self.clear_snapshots()
 
     # NOTE: '2023.1.rc0' is set in advance, not guaranteed to match when appears
-    @scylla_versions(("4.6.rc0", None), ("2023.1.rc0", None))
+    @scylla_versions(("2023.1.rc0", None))
     @target_all_nodes
     def disrupt_show_toppartitions(self):
-        # NOTE: new API is supported only starting with Scylla 4.6
-        #       In Scylla 4.5 it exists but disabled.
         return self._disrupt_show_toppartitions(allow_new_api=True)
 
-    @scylla_versions(("4.3.rc1", "4.5"), ("2020.1.rc0", "2022.1"))
+    @scylla_versions(("2020.1.rc0", "2022.1"))
     def disrupt_show_toppartitions(self):
         return self._disrupt_show_toppartitions(allow_new_api=False)
 
@@ -5415,9 +5393,6 @@ class Nemesis(NemesisFlags):
         if not self.cluster.params.get("sla"):
             raise UnsupportedNemesis("SLA nemesis can be run during SLA test only")
 
-        if not self.cluster.nodes[0].is_enterprise:
-            raise UnsupportedNemesis("SLA feature is only supported by Scylla Enterprise")
-
         if not self.cluster.params.get("authenticator"):
             raise UnsupportedNemesis("SLA feature can't work without authenticator")
 
@@ -5442,9 +5417,6 @@ class Nemesis(NemesisFlags):
         # Temporary solution. We do not want to run SLA nemeses during not-SLA test until the feature is stable
         if not self.cluster.params.get("sla"):
             raise UnsupportedNemesis("SLA nemesis can be run during SLA test only")
-
-        if not self.cluster.nodes[0].is_enterprise:
-            raise UnsupportedNemesis("SLA feature is only supported by Scylla Enterprise")
 
         if not self.cluster.params.get("authenticator"):
             raise UnsupportedNemesis("SLA feature can't work without authenticator")
@@ -5471,9 +5443,6 @@ class Nemesis(NemesisFlags):
         if not self.cluster.params.get("sla"):
             raise UnsupportedNemesis("SLA nemesis can be run during SLA test only")
 
-        if not self.cluster.nodes[0].is_enterprise:
-            raise UnsupportedNemesis("SLA feature is only supported by Scylla Enterprise")
-
         if not self.cluster.params.get("authenticator"):
             raise UnsupportedNemesis("SLA feature can't work without authenticator")
 
@@ -5498,9 +5467,6 @@ class Nemesis(NemesisFlags):
         # Temporary solution. We do not want to run SLA nemeses during not-SLA test until the feature is stable
         if not self.cluster.params.get("sla"):
             raise UnsupportedNemesis("SLA nemesis can be run during SLA test only")
-
-        if not self.cluster.nodes[0].is_enterprise:
-            raise UnsupportedNemesis("SLA feature is only supported by Scylla Enterprise")
 
         if not self.cluster.params.get("authenticator"):
             raise UnsupportedNemesis("SLA feature can't work without authenticator")
@@ -5528,9 +5494,6 @@ class Nemesis(NemesisFlags):
         if not self.cluster.params.get("sla"):
             raise UnsupportedNemesis("SLA nemesis can be run during SLA test only")
 
-        if not self.cluster.nodes[0].is_enterprise:
-            raise UnsupportedNemesis("SLA feature is only supported by Scylla Enterprise")
-
         if not self.cluster.params.get("authenticator"):
             raise UnsupportedNemesis("SLA feature can't work without authenticator")
 
@@ -5556,9 +5519,6 @@ class Nemesis(NemesisFlags):
         # Temporary solution. We do not want to run SLA nemeses during not-SLA test until the feature is stable
         if not self.cluster.params.get("sla"):
             raise UnsupportedNemesis("SLA nemesis can be run during SLA test only")
-
-        if not self.cluster.nodes[0].is_enterprise:
-            raise UnsupportedNemesis("SLA feature is only supported by Scylla Enterprise")
 
         if not self.cluster.params.get("authenticator"):
             raise UnsupportedNemesis("SLA feature can't work without authenticator")
@@ -5766,9 +5726,6 @@ class Nemesis(NemesisFlags):
         reduce categories by excluding DML and QUERY,
         verify DDL are logged in audit log correctly. Leaves audit log enabled this way.
         """
-        if not self.target_node.is_enterprise:
-            raise UnsupportedNemesis("Auditing feature is only supported by Scylla Enterprise")
-
         if store == "syslog" and self._is_it_on_kubernetes():
             # generally syslog is not supported on K8S because of different log line format
             raise UnsupportedNemesis("syslog store is not supported on Kubernetes scylladb/scylla-operator#1299")

@@ -19,7 +19,6 @@ logging.basicConfig(level=logging.DEBUG)
 
 class DummyNode(BaseNode):
     _system_log = None
-    is_enterprise = False
     distro = Distro.CENTOS7
 
     def init(self):

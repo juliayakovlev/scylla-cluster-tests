@@ -9,7 +9,6 @@ import requests
 from sdcm.utils.decorators import retrying
 from sdcm.utils.parallel_object import ParallelObjectException
 from sdcm.utils.version_utils import (
-    is_enterprise,
     get_all_versions,
     get_branch_version,
     ComparableScyllaVersion,
@@ -22,22 +21,12 @@ sys.path.append(os.path.join(os.path.dirname(__file__), ".."))
 LOGGER = logging.getLogger(__name__)
 
 
-# We add here special versions that are supported, but don't follow the default upgrade support matrix
-extra_supported_versions = {
-    "2021.1": ["4.3"],
-    "2022.1": ["5.0"],
-    "2022.2": ["5.1"],
-    "2023.1": ["5.2"],
-    "2024.1": ["5.4"],
-    "2024.2": ["6.0"],
-    "2025.1": ["6.2"],
-}
 # If new support distro shared repo with others, we need to assign the start support versions. eg: centos8
 start_support_versions = {
-    "centos-8": {"scylla": "4.1", "enterprise": "2021.1"},
-    "centos-9": {"scylla": "5.4", "enterprise": "2024.1"},
+    "centos-8": "2021.1",
+    "centos-9": "2024.1",
 }
-start_support_backend = {"azure": {"scylla": "5.2", "enterprise": "2023.1"}}
+start_support_backend = {"azure": "2023.1"}
 
 # list of version that are available, but aren't supported, and we should test upgrades from
 unsupported_versions = [
@@ -46,8 +35,7 @@ unsupported_versions = [
 
 
 class UpgradeBaseVersion:
-    oss_start_support_version = None
-    ent_start_support_version = None
+    start_support_version = None
 
     def __init__(self, scylla_repo: str, linux_distro: str, scylla_version: str = None):
         if len(linux_distro.split("-")) > 1:
@@ -82,40 +70,28 @@ class UpgradeBaseVersion:
         """
         LOGGER.info("Setting start support version...")
         if self.dist_type not in ["debian", "ubuntu"] and self.linux_distro != "centos":
-            versions_dict = start_support_versions.get(self.linux_distro, None)
-            if versions_dict is None:
+            self.start_support_version = start_support_versions.get(self.linux_distro, None)
+            if self.start_support_version is None:
                 raise Exception(
                     f"We can't detect the support versions for this distro, which shares the repo with {self.dist_type}."
                 )
-            self.oss_start_support_version = versions_dict["scylla"]
-            self.ent_start_support_version = versions_dict["enterprise"]
-        backend_dict = start_support_backend.get(backend, None)
-        if backend_dict:
-            self.oss_start_support_version = backend_dict["scylla"]
-            self.ent_start_support_version = backend_dict["enterprise"]
-        LOGGER.info(
-            "Support start versions set: oss=%s enterprise=%s",
-            self.oss_start_support_version,
-            self.ent_start_support_version,
-        )
+        self.start_support_version = start_support_backend.get(backend, self.start_support_version)
+        LOGGER.info("Support start version set: %s", self.start_support_version)
 
     def get_supported_scylla_base_versions(self, supported_versions: list[str]) -> list:
         """
-        We have special base versions list for each release, and we don't support to upgraded from enterprise
-        to opensource. This function is used to get the base versions list which will be used in the upgrade test.
+        We have special base versions list for each release.
+        This function is used to get the base versions list which will be used in the upgrade test.
 
         :param supported_versions: all scylla release versions, the base versions will be filtered out from the supported_version
         """
         LOGGER.info("Getting supported scylla base versions...")
         source_available_base_version = []
 
-        source_available_release_list = [v for v in supported_versions if is_enterprise(v)]
+        source_available_release_list = supported_versions
 
-        # The major version of unstable scylla, eg: 4.6.dev, 4.5, 2021.2.dev, 2021.1
+        # The major version of unstable scylla, eg: 2021.2.dev, 2021.1
         version = self.scylla_version
-
-        # Add the extra supported versions, which don't follow the default upgrade support matrix
-        source_available_base_version += extra_supported_versions.get(version, [])
 
         if version in supported_versions:
             # The dest version is a released opensource version
@@ -197,22 +173,10 @@ class UpgradeBaseVersion:
 
         # Filter out the unsupported versions
         for version_prefix, _ in self.repo_maps.items():
-            # can't find the major version from the version_prefix string
-            if not re.match(r"\d+.\d+", version_prefix):
+            # skip non release versions, and the old open source ones (e.g. 6.2)
+            if not re.match(r"20\d{2}\.\d+", version_prefix):
                 continue
-            # OSS: the major version is smaller than the start support version
-            if (
-                self.oss_start_support_version
-                and not is_enterprise(version_prefix)
-                and ComparableScyllaVersion(version_prefix) < self.oss_start_support_version
-            ):
-                continue
-            # Enterprise: the major version is smaller than the start support version
-            if (
-                self.ent_start_support_version
-                and is_enterprise(version_prefix)
-                and ComparableScyllaVersion(version_prefix) < self.ent_start_support_version
-            ):
+            if self.start_support_version and ComparableScyllaVersion(version_prefix) < self.start_support_version:
                 continue
             if version_prefix in unsupported_versions:
                 continue

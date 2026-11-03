@@ -973,7 +973,7 @@ class ClusterTester(unittest.TestCase):
 
     def prepare_kms_host(self) -> None:
         version_supports_kms = (
-            self.params.is_enterprise and ComparableScyllaVersion(self.params.scylla_version) >= "2023.1.3"
+            bool(self.params.scylla_version) and ComparableScyllaVersion(self.params.scylla_version) >= "2023.1.3"
         )
         backend_support_kms = self.params.get("cluster_backend") in ("aws",)
         kms_configured_in_sct = self.params.get("scylla_encryption_options")
