@@ -123,6 +123,11 @@ class PerformanceConfigMixin(BaseModel):
         "median node, and a verdict ('slower host' or 'more work'). A node without `perf` or without the counters is "
         "skipped with a warning.",
     )
+    perf_nemesis_write_preload: Boolean = SctField(
+        description="Run prepare_write_cmd before the write load of test_latency_write_with_nemesis. "
+        "Set it to false when stress_cmd_w writes the data that the nemesis operations need, "
+        "so the write load starts from an empty table, as in the predefined throughput steps test.",
+    )
     perf_overload_steps: DictOrStr = SctField(
         description="Goodput under overload, run after the gradual performance test found its best throughput "
         "within perf_gradual_latency_limit. One throttled step per factor offers factor x the best throughput, "

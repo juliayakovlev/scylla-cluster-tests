@@ -149,6 +149,17 @@ If true, run `perf stat` on the scylla process of every DB node for 60 seconds i
 **type:** bool
 
 
+<a id="perf_nemesis_write_preload"></a>
+
+## **perf_nemesis_write_preload** / SCT_PERF_NEMESIS_WRITE_PRELOAD
+
+Run [`prepare_write_cmd`](stress-commands-and-load-generation.md#prepare_write_cmd) before the write load of test_latency_write_with_nemesis. Set it to false when [`stress_cmd_w`](stress-commands-and-load-generation.md#stress_cmd_w) writes the data that the nemesis operations need, so the write load starts from an empty table, as in the predefined throughput steps test.
+
+**default:** True
+
+**type:** bool
+
+
 <a id="perf_overload_steps"></a>
 
 ## **perf_overload_steps** / SCT_PERF_OVERLOAD_STEPS
