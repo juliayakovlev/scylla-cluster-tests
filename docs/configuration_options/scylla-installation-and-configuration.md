@@ -300,6 +300,17 @@ enable peer verification for encrypted communication
 **type:** bool
 
 
+<a id="perftune_script_url"></a>
+
+## **perftune_script_url** / SCT_PERFTUNE_SCRIPT_URL
+
+URL of a perftune.py to install on DB nodes over the packaged one, before Scylla starts.<br>Scylla's cpuset is computed again with it. For testing an unreleased seastar perftune change,<br>e.g. the raw file of a seastar pull request branch.
+
+**default:** N/A
+
+**type:** str (appendable)
+
+
 <a id="prepare_saslauthd"></a>
 
 ## **prepare_saslauthd** / SCT_PREPARE_SASLAUTHD
