@@ -1,0 +1,17 @@
+#!groovy
+
+// trick from https://github.com/jenkinsci/workflow-cps-global-lib-plugin/pull/43
+def lib = library identifier: 'sct@snapshot', retriever: legacySCM(scm)
+
+// SCT-1539: predefined throughput steps on c4d-highmem-16-lssd, as the z4d-highmem-16 tablets job, with the dataset
+// sized to the node's local SSD. The throttle steps are z4d's, a first guess for this 16-vCPU shape.
+perfRegressionParallelPipeline(
+    backend: "gce",
+    gce_datacenter: "us-east4",
+    availability_zone: "a",
+    provision_type: 'on_demand',
+    gce_project: 'gcp-sct-project-1',
+    test_name: "performance_regression_gradual_grow_throughput.PerformanceRegressionPredefinedStepsTest",
+    test_config: '''["test-cases/performance/perf-regression-predefined-throughput-steps.yaml", "configurations/performance/cassandra_stress_gradual_load_steps_z4d.yaml", "configurations/c-s-driver-version-4.yaml", "configurations/disable_kms.yaml", "configurations/disable_speculative_retry.yaml", "configurations/performance/latency-decorator-error-thresholds-steps-ent-tablets.yaml", "configurations/gce/c4d-highmem-16-lssd.yaml", "configurations/performance/c4_sized_dataset.yaml"]''',
+    sub_tests: ["test_read_gradual_increase_load", "test_mixed_gradual_increase_load", "test_read_disk_only_gradual_increase_load", "test_write_gradual_increase_load"],
+)

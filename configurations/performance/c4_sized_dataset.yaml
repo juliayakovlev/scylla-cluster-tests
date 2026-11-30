@@ -1,0 +1,8 @@
+# SCT-1539: size the dataset to the bundled local SSDs of c4a/c4d-highmem-16-lssd, which are much smaller than the
+# 3750 GB of the reference node (i8g.4xlarge). With the 0.25 step of best-throughput/sized_dataset.yaml, a single
+# 375 GB disk would still get a quarter of the reference write range (~400 GB per node) and fill up. A 0.05 step
+# keeps the write range near 43% of any disk. RAM (~128 GiB) still rounds to x1, so the hot read range is unchanged.
+perf_dataset_sizing:
+  reference_ram_gib: 128
+  reference_disk_gb: 3750
+  scale_step: 0.05
