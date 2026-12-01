@@ -1,0 +1,9 @@
+# SCT-1539: read and mixed runs on c4a-highmem-16-lssd only, listed after c4_sized_dataset.yaml.
+# The test-case's 650M-row preload (~700 GB per node) fits the 1609 GB data disk, so these runs use the same dataset
+# as i8g.4xlarge. A 1600 GB reference disk rounds the c4a disk scale to x1.0, so the preload, the disk reads and the
+# write range keep their full size. Never use it for the write or read_disk_only workloads: the full 1.6B-row write
+# range (~1.65 TB per node) does not fit c4a's disk.
+perf_dataset_sizing:
+  reference_ram_gib: 128
+  reference_disk_gb: 1600
+  scale_step: 0.05
