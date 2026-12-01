@@ -1,0 +1,6 @@
+# SCT-1539: start the c4a mixed search at the best rate of the first c4a mixed run (build #2, Argus 4f1a3d95):
+# 563,203 op/s on 3 x c4a-highmem-16-lssd, 45 shards, 2026.4.0. 12516 per shard x 45 = 563,220 op/s; the search
+# then runs within +-25% of it. Keyed by the exact instance type, so other c4a shapes don't use it.
+perf_best_throughput_baselines:
+  c4a-highmem-16-lssd:
+    mixed: 12516
