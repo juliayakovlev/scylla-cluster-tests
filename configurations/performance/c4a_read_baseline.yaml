@@ -1,0 +1,6 @@
+# SCT-1539: start the c4a read search at the best rate of the first c4a read run (build #3, Argus 6c73c01b):
+# 1,293,757 op/s on 3 x c4a-highmem-16-lssd, 45 shards, 2026.4.0. 28750 per shard x 45 = 1,293,750 op/s; the search
+# then runs within +-25% of it. Keyed by the exact instance type, so other c4a shapes don't use it.
+perf_best_throughput_baselines:
+  c4a-highmem-16-lssd:
+    read: 28750
