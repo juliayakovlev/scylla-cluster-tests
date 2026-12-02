@@ -1,8 +1,10 @@
-# SCT-1539: read and mixed runs on c4a-highmem-16-lssd only, listed after c4_sized_dataset.yaml.
+# SCT-1539: runs on c4a-highmem-16-lssd only, listed after c4_sized_dataset.yaml.
 # The test-case's 650M-row preload (~700 GB per node) fits the 1609 GB data disk, so these runs use the same dataset
 # as i8g.4xlarge. A 1600 GB reference disk rounds the c4a disk scale to x1.0, so the preload, the disk reads and the
-# write range keep their full size. Never use it for the write workload: the full 1.6B-row write range (~1.65 TB per
-# node) does not fit c4a's disk. read_disk_only reads only the preloaded range, so it fits.
+# write range keep their full size. The write workload can use it only with time-bound write steps
+# (best-throughput/latte_time_bound_write.yaml): a 30-minute step writes rate x 1800 rows, ~1.94 GB per node per
+# 1K op/s, and the disk's write bandwidth caps that at ~1.26 TB per node. Each write step drops its keyspace. Without
+# time-bound steps, the write commands write the whole 1.6B-row range (~1.65 TB per node), which does not fit.
 perf_dataset_sizing:
   reference_ram_gib: 128
   reference_disk_gb: 1600
