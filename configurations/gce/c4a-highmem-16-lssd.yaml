@@ -3,3 +3,7 @@ gce_root_disk_type_db: 'hyperdisk-balanced'
 gce_n_local_ssd_disk_db: 0  # the -lssd shape bundles its Titanium SSDs
 gce_instance_type_loader: 'c4-highcpu-32'
 gce_root_disk_type_loader: 'hyperdisk-balanced'
+# SCT-1539: the image's io-properties for this shape are fixed (write 1.405 GB/s on every node), but the md0 RAID0
+# of its local SSDs sustained only 1.0-1.12 GB/s of writes in the write run, and some VMs have slow members.
+# Measure every node's own disks instead.
+force_run_iotune: true
