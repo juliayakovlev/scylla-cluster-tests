@@ -693,6 +693,9 @@ class PerformanceRegressionTest(ClusterTester, loader_utils.LoaderUtilsMixin):
             self.wait_for_no_tablets_splits()
             self.run_fstrim_on_all_db_nodes()
         else:
+            # preload_data runs pre_create_keyspace, so run it here when the preload is skipped
+            if self.params.get("pre_create_keyspace"):
+                self._pre_create_keyspace()
             self.log.info("perf_nemesis_write_preload is false: the write load starts from an empty table")
         self.run_workload(stress_cmd=self.params.get("stress_cmd_w"), nemesis=True, sub_type="write")
 
