@@ -2579,6 +2579,16 @@ class SCTConfiguration(dict):
             help="""Enable hdr histogram logging for cs""",
         ),
         dict(
+            name="perf_steps_metrics_warmup_sec",
+            env="SCT_PERF_STEPS_METRICS_WARMUP_SEC",
+            type=int,
+            help="Perf steps tests (performance_regression_gradual_grow_throughput): the first seconds of "
+            "every step left out of its resource usage columns in its Argus latency table (DB and loader "
+            "CPU, averaged from the monitor's Prometheus). Counted from the step start, which comes before the loaders "
+            "launch their load; the last 60 seconds of the step are left out too. A step no longer than twice "
+            "this plus 60 seconds is used whole. 0 disables the cut.",
+        ),
+        dict(
             name="stop_on_hw_perf_failure",
             env="SCT_STOP_ON_HW_PERF_FAILURE",
             type=boolean,

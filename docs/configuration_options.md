@@ -3595,6 +3595,15 @@ Enable hdr histogram logging for cs
 **type:** boolean
 
 
+## **perf_steps_metrics_warmup_sec** / SCT_PERF_STEPS_METRICS_WARMUP_SEC
+
+Perf steps tests (performance_regression_gradual_grow_throughput): the first seconds of every step left out of its resource usage columns in its Argus latency table (DB and loader CPU, averaged from the monitor's Prometheus). Counted from the step start, which comes before the loaders launch their load; the last 60 seconds of the step are left out too. A step no longer than twice this plus 60 seconds is used whole. 0 disables the cut.
+
+**default:** 180
+
+**type:** int
+
+
 ## **stop_on_hw_perf_failure** / SCT_STOP_ON_HW_PERF_FAILURE
 
 Stop sct performance test if hardware performance test failed<br><br>Hardware performance tests runs on each node with sysbench and cassandra-fio tools.<br>Results stored in ES. HW perf tests run during cluster setups and not affect<br>SCT Performance tests. Results calculated as average among all results for certain<br>instance type or among all nodes during single run.<br>if results for a single node is not in margin 0.01 of<br>average result for all nodes, hw test considered as Failed.<br>If stop_on_hw_perf_failure is True, then sct performance test will be terminated<br>after hw perf tests detect node with hw results not in margin with average<br>If stop_on_hw_perf_failure is False, then sct performance test will be run<br>even after hw perf tests detect node with hw results not in margin with average

@@ -1,6 +1,9 @@
+from unittest.mock import MagicMock, patch
+
 import pytest
 
-from sdcm.utils.decorators import _find_hdr_tags
+from argus.client.generic_result import ColumnMetadata, ResultType
+from sdcm.utils.decorators import _find_hdr_tags, latency_calculator_decorator
 
 
 HDR_TAGS1 = ["foohdr1", "foohdr2"]
@@ -68,3 +71,147 @@ def test__find_hdr_tags_error_on_a_none_kwarg_with_nothing_to_fall_back_to():
     """Never return the None itself: the caller iterates over what it gets back."""
     with pytest.raises(ValueError, match="Failed to find 'hdr_tags'"):
         _find_hdr_tags({"hdr_tags": None}, ([], []))
+
+
+# latency_calculator_decorator: 'extra_columns' and 'extra_results'
+
+HDR_SUMMARY = {"WRITE--WRITE-rt": {"percentile_50": 0.24, "percentile_99": 0.47, "throughput": 6414}}
+
+
+class FakeDbCluster:
+    """DB cluster stand-in with no nodes."""
+
+    nodes = []
+
+
+class FakeMonitorNode:
+    """Monitor node stand-in with a fixed name and address."""
+
+    name = "monitor-node-1"
+    external_address = "127.0.0.1"
+
+
+class FakeMonitorSetWithNode:
+    """Monitoring set with one monitor node: the decorator reports nothing without one."""
+
+    nodes = [FakeMonitorNode()]
+
+    @staticmethod
+    def get_grafana_screenshots(node, test_start_time):
+        """Return a single fake screenshot URL."""
+        return ["https://cloudius-jenkins-test.s3.amazonaws.com/fake-screenshot.png"]
+
+
+class FakeEventCounter:
+    """Stands in for 'EventCounterContextManager' which needs the default events registry."""
+
+    def __init__(self, *_, **__):
+        pass
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return False
+
+    @staticmethod
+    def get_stats():
+        """Return no reactor stalls."""
+        return {}
+
+
+class FakeLatencyTester:
+    """Provides the 'latency_calculator_decorator' dependencies only, without the ClusterTester machinery."""
+
+    def __init__(self, latency_results_file, monitors):
+        self.db_cluster = FakeDbCluster()
+        self.monitors = monitors
+        self.params = {"use_hdrhistogram": True}
+        self.latency_results_file = str(latency_results_file)
+        self.test_config = MagicMock()
+
+    def get_hdrhistogram_by_interval(self, **_):
+        """Return a single interval holding the fixed HDR summary."""
+        return [HDR_SUMMARY]
+
+    def get_hdrhistogram(self, **_):
+        """Return the fixed HDR summary."""
+        return HDR_SUMMARY
+
+
+def _run_step_with_extra_results(tester, step, extra_values=lambda: {"DB CPU max": 97.0}):
+    extra_columns = [ColumnMetadata(name="DB CPU max", unit="%", type=ResultType.FLOAT)]
+    calls = []
+
+    def extra_results():
+        calls.append("extra_results")
+        return extra_values()
+
+    @latency_calculator_decorator(
+        workload_type="write", cycle_name="350000", extra_columns=extra_columns, extra_results=extra_results
+    )
+    def _do_step(_self):
+        calls.append("step")
+        return step()
+
+    with (
+        patch("sdcm.tester.ClusterTester", FakeLatencyTester),
+        patch("sdcm.utils.decorators.EventCounterContextManager", FakeEventCounter),
+        patch("sdcm.utils.latency.collect_latency", return_value={}),
+        patch("sdcm.utils.decorators.TestFrameworkEvent"),
+        patch("sdcm.utils.decorators.send_result_to_argus") as send_to_argus_mock,
+    ):
+        try:
+            _do_step(tester)
+        except RuntimeError:
+            pass
+    return calls, extra_columns, send_to_argus_mock
+
+
+def test_latency_calculator_decorator_sends_the_extra_columns_and_results(tmp_path):
+    """The extra columns and results are collected after the step and sent with the latencies."""
+    tester = FakeLatencyTester(
+        latency_results_file=tmp_path / "latency_results.json", monitors=FakeMonitorSetWithNode()
+    )
+
+    calls, extra_columns, send_to_argus_mock = _run_step_with_extra_results(
+        tester, step=lambda: {"hdr_tags": ["WRITE-rt"]}
+    )
+
+    assert calls == ["step", "extra_results"]
+    assert send_to_argus_mock.call_args.kwargs["extra_columns"] == extra_columns
+    assert send_to_argus_mock.call_args.kwargs["extra_results"] == {"DB CPU max": 97.0}
+
+
+def test_latency_calculator_decorator_calls_extra_results_after_a_method_that_raised(tmp_path):
+    """The extra results are collected after a step that raised, and no table is sent."""
+    tester = FakeLatencyTester(
+        latency_results_file=tmp_path / "latency_results.json", monitors=FakeMonitorSetWithNode()
+    )
+
+    def failed_step():
+        raise RuntimeError("stress failed")
+
+    calls, _, send_to_argus_mock = _run_step_with_extra_results(tester, step=failed_step)
+
+    # No HDR tags of a failed step, so no latency table: the values are still collected and logged
+    assert calls == ["step", "extra_results"]
+    send_to_argus_mock.assert_not_called()
+
+
+def test_latency_calculator_decorator_sends_the_latencies_when_extra_results_fail(tmp_path):
+    """The latency table is sent when the extra results fail, without their values."""
+    tester = FakeLatencyTester(
+        latency_results_file=tmp_path / "latency_results.json", monitors=FakeMonitorSetWithNode()
+    )
+
+    def broken_extra_results():
+        raise RuntimeError("monitor is down")
+
+    _, extra_columns, send_to_argus_mock = _run_step_with_extra_results(
+        tester, step=lambda: {"hdr_tags": ["WRITE-rt"]}, extra_values=broken_extra_results
+    )
+
+    # The latency table is still sent, with the extra columns and no values of them
+    assert send_to_argus_mock.call_args.kwargs["extra_columns"] == extra_columns
+    assert send_to_argus_mock.call_args.kwargs["extra_results"] is None
