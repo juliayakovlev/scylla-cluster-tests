@@ -748,15 +748,6 @@ class SCTConfiguration(dict):
              """,
         ),
         dict(
-            name="sct_ngrok_name",
-            env="SCT_NGROK_NAME",
-            type=str,
-            help="""
-            Override the default hostname address of the sct test runner,
-            using ngrok server, see readme for more instructions
-         """,
-        ),
-        dict(
             name="backtrace_decoding",
             env="SCT_BACKTRACE_DECODING",
             type=boolean,

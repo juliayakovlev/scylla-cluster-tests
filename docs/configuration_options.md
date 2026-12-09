@@ -643,15 +643,6 @@ Override the default hostname address of the sct test runner,<br>for the monitor
 **type:** str (appendable)
 
 
-## **sct_ngrok_name** / SCT_NGROK_NAME
-
-Override the default hostname address of the sct test runner,<br>using ngrok server, see readme for more instructions
-
-**default:** N/A
-
-**type:** str (appendable)
-
-
 ## **backtrace_decoding** / SCT_BACKTRACE_DECODING
 
 If True, all backtraces found in db nodes would be decoded automatically

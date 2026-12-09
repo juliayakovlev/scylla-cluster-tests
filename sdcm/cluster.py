@@ -6307,23 +6307,7 @@ class BaseMonitorSet:
         node.install_mgmt(package_url=package_path)
         self.nodes[0].wait_manager_server_up()
 
-    def configure_ngrok(self):
-        port = self.local_metrics_addr.split(":")[1]
-
-        requests.delete("http://localhost:4040/api/tunnels/sct")
-
-        tunnel = {"addr": port, "proto": "http", "name": "sct", "bind_tls": False}
-        res = requests.post("http://localhost:4040/api/tunnels", json=tunnel)
-        assert res.ok, "failed to add a ngrok tunnel [{}, {}]".format(res, res.text)
-        ngrok_address = res.json()["public_url"].replace("http://", "")
-
-        return "{}:80".format(ngrok_address)
-
     def set_local_sct_ip(self):
-        ngrok_name = self.params.get("sct_ngrok_name")
-        if ngrok_name:
-            return self.configure_ngrok()
-
         sct_public_ip = self.params.get("sct_public_ip")
         if sct_public_ip:
             return sct_public_ip + ":" + self.local_metrics_addr.split(":")[1]
