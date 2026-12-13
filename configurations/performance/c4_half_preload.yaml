@@ -1,0 +1,9 @@
+# SCT-1539: runs on c4-highmem-16-lssd only, listed after the instance config, for the read, mixed and read_disk_only
+# workloads. The test-case's 650M-row preload (~700 GB per node) does not fit the 750 GB of local SSD, so the preload
+# and the disk reads over it are halved: with c4a-highmem-16-lssd (128 GB RAM, 1500 GB disk) as the reference, the
+# disk scale is x0.5 (325M rows, ~350 GB per node, ~2.8x RAM) and RAM rounds to x1.0 with the 0.1 step, so the hot
+# read range stays the size of i8g.4xlarge's and c4a's. Not for the write workload: x0.5 of the write range (~870 GB
+# per node) does not fit; the write runs use c4_sized_dataset.yaml (x0.2).
+perf_dataset_sizing:
+  reference_instance_type: c4a-highmem-16-lssd
+  scale_step: 0.1
