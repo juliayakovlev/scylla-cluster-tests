@@ -11,6 +11,9 @@ permissions:
 
 jobs:
   jira-sync:
+    # The shared script ignores a removed backport/* label.
+    if: >-
+      !(github.event.action == 'unlabeled' && startsWith(github.event.label.name, 'backport/'))
     uses: scylladb/github-automation/.github/workflows/main_pr_events_jira_sync.yml@4b9c52e9de56cb6478a33dca5abcef282974607b # main
     with:
       caller_action: ${{ github.event.action }}
