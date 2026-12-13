@@ -21,6 +21,8 @@ Kept free of `sdcm.provision` imports: `sdcm.provision` imports `gce_utils`, so 
 # names that carry no "lssd" suffix. GCE accepts only on_host_maintenance=MIGRATE for them, so never spot.
 # c4/c4a/c4d "-lssd" machine types bundle SSD too but support spot; see bundles_local_ssds().
 BUNDLED_LOCAL_SSD_FAMILIES = frozenset({"z3", "z4d"})
+# z4m bundles Titanium SSD with no "lssd" in its names too, but its VM types support spot and TERMINATE.
+SPOT_BUNDLED_LOCAL_SSD_FAMILIES = frozenset({"z4m"})
 
 
 def machine_family(instance_type: str) -> str:
@@ -37,4 +39,8 @@ def bundles_local_ssds(instance_type: str) -> bool:
     """Local SSD machine types (z3-*, z4d-*-highlssd, c4-*-lssd, c4d-*-lssd-metal, ...) come with their SSDs,
     GCE rejects explicitly requested ones on top.
     """
-    return "lssd" in instance_type or is_bundled_local_ssd_family(instance_type)
+    return (
+        "lssd" in instance_type
+        or is_bundled_local_ssd_family(instance_type)
+        or machine_family(instance_type) in SPOT_BUNDLED_LOCAL_SSD_FAMILIES
+    )
