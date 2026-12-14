@@ -1,0 +1,9 @@
+# SCT-1539: use the image's fixed io-properties on every c4a-highmem-16-lssd DB node instead of measuring them.
+# Put this file after configurations/gce/c4a-highmem-16-lssd.yaml in test_config.
+#
+# The image sets read 665K IOPS / 2.72 GB/s, write 343K IOPS / 1.405 GB/s on every node. iotune measures the same
+# values on most nodes (within 0.5%), but on 3 of the 9 nodes of the last three c4a runs it measured only 449-957 MB/s
+# of writes. The IO scheduler then held that node to the low value for the whole test, though its SSDs answered
+# writes in 0.05 ms: in mixed steps run 485f31da its commitlog fell behind at 480K and QUORUM reads timed out.
+# For the write workload keep force_run_iotune: the RAID sustained only 1.0-1.12 GB/s there.
+force_run_iotune: false
