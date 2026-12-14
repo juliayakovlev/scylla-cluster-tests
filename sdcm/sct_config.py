@@ -1946,7 +1946,8 @@ class SCTConfiguration(dict):
             type=boolean,
             help="If true, run `perf stat` on the scylla process of every DB node for 60 seconds "
             "in each step of the gradual performance test, and report to Argus its instructions, cycles "
-            "and cache misses per local read/write, how far each node is from the median node, and a "
+            "and cache misses per local read/write, the CPUs scylla used, how far each node is from the "
+            "median node, and a "
             "verdict ('slower host' or 'more work'). A node without `perf` or without the counters is "
             "skipped with a warning.",
         ),
