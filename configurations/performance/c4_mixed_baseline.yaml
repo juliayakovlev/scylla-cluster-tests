@@ -1,0 +1,7 @@
+# SCT-1539: start the c4 mixed search at 300K op/s on 3 x c4-highmem-16-lssd (14 shards per node, cpuset 1-7,9-15):
+# 7143 per shard x 42 = 300,006 op/s; the search then runs within +-25% of it. In goodput mixed run d02fe641 every
+# rate up to 315K passed its first run (P99 <= 3.1 ms) with one node capped by a low iotune reading.
+# Keyed by the exact instance type, so other c4 shapes don't use it.
+perf_best_throughput_baselines:
+  c4-highmem-16-lssd:
+    mixed: 7143

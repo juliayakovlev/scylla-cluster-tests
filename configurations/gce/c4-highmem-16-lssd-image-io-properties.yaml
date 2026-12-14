@@ -1,0 +1,8 @@
+# SCT-1539: use the image's fixed io-properties on every c4-highmem-16-lssd DB node instead of measuring them.
+# Put this file after configurations/gce/c4-highmem-16-lssd.yaml in test_config.
+#
+# The 2026.4 image (gcp_io_params.yaml) sets read 332,690 IOPS / 1.36 GB/s, write 171,521 IOPS / 700 MB/s, the values
+# iotune measures on healthy nodes. In goodput mixed run d02fe641 iotune measured node 10.128.0.17 at 392 MB/s write:
+# one RAID0 member answered writes in 37 ms during iotune and in 0.05 ms for the rest of the test. The IO scheduler
+# held that node to the low value, its IO queue waited 0.4-1 s, and the rate search failed its repeats.
+force_run_iotune: false
