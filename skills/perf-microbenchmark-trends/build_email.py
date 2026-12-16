@@ -26,8 +26,10 @@ import math
 BENCHMARKS = ["perf-simple-query", "perf-cql-raw", "perf-alternator"]
 METRICS = ["instructions_per_op", "cpu_cycles_per_op", "allocs_per_op"]
 CHARTS = ["read arm64", "read x86_64", "write arm64", "write x86_64"]
-BORDER = "border:1px solid #c8ccd0;padding:5px 10px;"
-TH = "border:1px solid #c8ccd0;padding:6px 10px;color:#333333;background-color:#eef0f2;text-align:left;"
+# Compact, Gmail-safe markup: the body must fit one draft call without being rewritten. Cell padding
+# comes from the table's cellpadding; colors use background-color or bgcolor (Gmail drops the
+# `background:` shorthand, the `bordercolor` attribute and the `nowrap` attribute).
+BORDER = "border:1px solid #c8ccd0"
 GOOD, BAD, PLAIN = "#3d8b5a", "#c0605e", "#333333"
 METRIC_TINT = {"instructions_per_op": "#ffffff", "cpu_cycles_per_op": "#f7f8f9", "allocs_per_op": "#ffffff"}
 
@@ -74,29 +76,35 @@ def fmt_short(metric: str, value: float) -> str:
 
 def pct_span(value: float | None, small: bool = False) -> str:
     """Render a change: bold muted green at -1% or below, bold muted red at +1% or above; a dash for None."""
+    size = ";font-size:11px" if small else ""
     if value is None:
-        return f'<span style="color:{PLAIN};{"font-size:11px;" if small else ""}">–</span>'
-    color = GOOD if value <= -1 else BAD if value >= 1 else PLAIN
-    weight = "font-weight:bold;" if abs(value) >= 1 else ""
-    size = "font-size:11px;" if small else ""
+        return f'<span style="color:{PLAIN}{size}">–</span>' if small else "–"
     sign = "+" if value > 0 else "-" if value < 0 else ""
-    return f'<span style="color:{color};{weight}{size}">{sign}{abs(value):.1f}%</span>'
+    text = f"{sign}{abs(value):.1f}%"
+    if abs(value) >= 1:
+        return f'<b style="color:{GOOD if value < 0 else BAD}{size}">{text}</b>'
+    return f'<span style="font-size:11px">{text}</span>' if small else text
 
 
 def table_open(headers: list) -> str:
     """Open a summary table with a soft header row."""
-    head = "".join(f'<th style="{TH}">{h}</th>' for h in headers)
+    head = "".join(f'<th align="left" style="{BORDER}">{h}</th>' for h in headers)
     return (
-        '<table cellpadding="0" cellspacing="0" style="border-collapse:collapse;'
-        'font-family:Arial,Helvetica,sans-serif;font-size:12px;">'
-        f"<tr>{head}</tr>"
+        '<table cellpadding="5" cellspacing="0" style="border-collapse:collapse;font-size:12px">'
+        f'<tr bgcolor="#eef0f2">{head}</tr>'
     )
+
+
+def tr_open(metric: str) -> str:
+    """Open a body row, tinted for the metric when its tint is not white."""
+    tint = METRIC_TINT[metric]
+    return "<tr>" if tint == "#ffffff" else f'<tr bgcolor="{tint}">'
 
 
 def metric_cell(metric: str, rowspan: int = 1) -> str:
     """The monospace metric-name cell."""
     span = f' rowspan="{rowspan}"' if rowspan > 1 else ""
-    return f'<td{span} style="{BORDER}font-family:Consolas,Menlo,monospace;vertical-align:top;">{metric}</td>'
+    return f'<td{span} valign="top" style="{BORDER};font-family:Consolas,Menlo,monospace">{metric}</td>'
 
 
 def html_sparkline(values: list, title: str) -> str:
@@ -104,6 +112,8 @@ def html_sparkline(values: list, title: str) -> str:
 
     Each run is a column whose top padding places its dot, so the highest value sits at the top
     and the lowest at the bottom, like the dashboard's sparkline. The run values go in the title.
+    The dot color must stay `background-color`: Gmail drops the `background:` shorthand, and the
+    dots then have no color at all.
     """
     height, dot = 20, 5
     low, high = min(values), max(values)
@@ -113,14 +123,10 @@ def html_sparkline(values: list, title: str) -> str:
         top = round((high - v) / span * (height - dot)) if high > low else (height - dot) // 2
         color = "#333333" if i == len(values) - 1 else "#8a939b"
         cols += (
-            f'<td style="padding:{top}px 2px 0;vertical-align:top;">'
-            f'<div style="width:{dot}px;height:{dot}px;background-color:{color};border-radius:3px;'
-            'font-size:0;line-height:0;"></div></td>'
+            f'<td valign="top" style="padding:{top}px 2px 0">'
+            f'<div style="width:{dot}px;height:{dot}px;background-color:{color};border-radius:3px"></div></td>'
         )
-    return (
-        f'<table cellpadding="0" cellspacing="0" title="{title}" '
-        f'style="height:{height}px;border-collapse:collapse;"><tr>{cols}</tr></table>'
-    )
+    return f'<table cellpadding="0" cellspacing="0" title="{title}" height="{height}"><tr>{cols}</tr></table>'
 
 
 def master_trend_table(rows: list, bench: str) -> str:
@@ -141,19 +147,18 @@ def master_trend_table(rows: list, bench: str) -> str:
                 # No trend yet: show the value, not a one-dot sparkline that reads like history.
                 cells += (
                     f'<td style="{BORDER}">{fmt_value(metric, values[0])}<br>'
-                    f'<span style="color:#6c757d;font-size:11px;">{runs_label(1)}</span></td>'
+                    f'<span style="color:#6c757d;font-size:11px">{runs_label(1)}</span></td>'
                 )
                 continue
             change = pct_span(pct(values[-1], values[0]))
             title = ", ".join(fmt_short(metric, v) for v in values)
             cells += (
                 f'<td style="{BORDER}"><table cellpadding="0" cellspacing="0"><tr>'
-                f'<td style="padding:0 8px 0 0;vertical-align:middle;">{html_sparkline(values, title)}</td>'
-                f'<td style="padding:0;vertical-align:middle;line-height:1.2;">{change}<br>'
-                f'<span style="color:#6c757d;font-size:11px;">{runs_label(len(values))}</span></td>'
+                f'<td style="padding:0 8px 0 0">{html_sparkline(values, title)}</td>'
+                f'<td>{change}<br><span style="color:#6c757d;font-size:11px">{runs_label(len(values))}</span></td>'
                 "</tr></table></td>"
             )
-        lines.append(f'<tr style="background-color:{METRIC_TINT[metric]};">{cells}</tr>')
+        lines.append(f"{tr_open(metric)}{cells}</tr>")
     lines.append("</table>")
     return "\n".join(lines)
 
@@ -175,10 +180,10 @@ def ladder_table(rows: list, bench: str, ladder: list) -> str:
                 cells += f'<td style="{BORDER}">{fmt_value(metric, value)}{delta}</td>'
                 prev, any_value = value, True
             if any_value:
-                chart_rows.append(f'<td style="{BORDER}white-space:nowrap;">{chart}</td>{cells}')
+                chart_rows.append(f'<td style="{BORDER};white-space:nowrap">{chart}</td>{cells}')
         for i, body in enumerate(chart_rows):
             first = metric_cell(metric, len(chart_rows)) if i == 0 else ""
-            lines.append(f'<tr style="background-color:{METRIC_TINT[metric]};">{first}{body}</tr>')
+            lines.append(f"{tr_open(metric)}{first}{body}</tr>")
     lines.append("</table>")
     return "\n".join(lines)
 

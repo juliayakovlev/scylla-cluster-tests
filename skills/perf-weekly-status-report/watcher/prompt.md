@@ -134,9 +134,16 @@ Reporting period: `week_start` to now. Refresh the state first, as in MONITOR.
    - `Weekly performance status for releases, MM/DD/YYYY`: the same, for the release report.
    - `Microbenchmark trends, MM/DD/YYYY`: the generated body as `htmlBody`, with no attachments
      (its sparklines are HTML, not images).
-   If a body is too large for one call, shrink only repeated font styles; keep per-cell borders,
-   `bgcolor` badge cells and `white-space:nowrap` links, which Gmail needs. Before creating, list
-   drafts with the same subject and do not create a duplicate.
+   Pass the microbenchmark body exactly as `build_email.py` wrote it (with the notes and signature
+   filled in); never shrink or rewrite it. Its markup is already compact, and Gmail drops the
+   `background:` shorthand and the `bordercolor` and `nowrap` attributes: on 12/16/2026 a rewrite
+   left all 144 sparkline dots without color. Count the dots right after generating
+   (`grep -o 'background-color:#[0-9a-f]*;border-radius' email.html | wc -l`), check the count is
+   unchanged before creating the draft, then read the draft back (RAW) and count again; report any
+   difference in the Slack summary.
+   If a status report body is too large for one call, shrink only repeated font styles; keep
+   per-cell borders, `bgcolor` badge cells and `white-space:nowrap` links, which Gmail needs.
+   Before creating, list drafts with the same subject and do not create a duplicate.
 7. **Slack summary** (always in WEDNESDAY mode): the report paths, the trends dashboard link
    (or why it was skipped), the draft links, each report that got no draft and why (running runs,
    capacity failures with test, build and workload), and

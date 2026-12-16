@@ -74,7 +74,11 @@ attached; delete it only if they ask.
    It applies the rules of the dashboard's `master_trend` and `ladder` calcs, so email and page agree to the decimal. The
    master-trend sparklines are plain HTML (a one-row table, one dot per run, the run values in its
    `title`), so the draft has no attachments. A chart with a single master run gets its value
-   instead of a sparkline.
+   instead of a sparkline. The markup is compact on purpose (padding from `cellpadding`, row tints
+   from `bgcolor`), so the body fits one draft call: pass it unchanged and never shrink or rewrite
+   it. Gmail drops the `background:` shorthand and the `bordercolor` and `nowrap` attributes; on
+   12/16/2026 a hand-made shrink turned `background-color` into `background` and all 144 dots lost
+   their color.
    **Do not go back to image sparklines.** Gmail strips SVG, and its web composer re-pairs inline
    `cid:` images with the wrong cells when it saves or sends a draft, even when every image is
    distinct (22 of 24 on the sent 11/18/2026 email, 29 of 30 on the 12/09 draft). Rebuilding such a
@@ -92,8 +96,11 @@ attached; delete it only if they ask.
        (read both from the CSV).
    - `SIGNATURE`: the user's first name.
 3. Check the body before creating the draft: `grep -c 'NOTES-GO-HERE\|SIGNATURE' email.html`
-   prints 0, and `grep -c '<img' email.html` prints 0. A leftover placeholder or an image would
-   otherwise reach the recipients.
+   prints 0, `grep -c '<img' email.html` prints 0, and
+   `grep -o 'background-color:#[0-9a-f]*;border-radius' email.html | wc -l` still prints the dot
+   count it printed right after generating. A leftover placeholder, an image or uncolored dots would
+   otherwise reach the recipients. After creating or updating the draft, read it back as RAW and
+   count the dots again.
 4. Recipients: the regular perf weekly status report list (same To: as the master/release status
    emails). Subject: `Microbenchmark trends, MM/DD/YYYY`.
 5. The body layout, which the script produces and which must stay in sync with the dashboard:

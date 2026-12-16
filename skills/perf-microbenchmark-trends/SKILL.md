@@ -90,7 +90,9 @@ The email repeats the dashboard summary; a hand-typed table drifts from the page
 refresh. The script applies the same rules as the page's `master_trend` and `ladder` calcs and the
 same layout. The sparklines are plain HTML (a one-row table, one dot per run), never images:
 Gmail strips SVG, and a save or send from its web composer re-pairs inline `cid:` images with the
-wrong cells (22 of 24 on the sent 11/18/2026 email, 29 of 30 on the 12/09 draft). Only the notes
+wrong cells (22 of 24 on the sent 11/18/2026 email, 29 of 30 on the 12/09 draft). The markup is
+compact and Gmail-safe as generated; pass it unchanged, because a rewrite that turns the dots'
+`background-color` into the `background:` shorthand leaves them without color (12/16). Only the notes
 and signature are written by hand. With no attachments, a changed summary replaces the body of the
 existing draft in place with `update_draft`, so there is never a second draft to send by mistake.
 
