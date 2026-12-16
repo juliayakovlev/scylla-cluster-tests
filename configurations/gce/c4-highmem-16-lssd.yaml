@@ -3,5 +3,7 @@ gce_root_disk_type_db: 'hyperdisk-balanced'
 gce_n_local_ssd_disk_db: 0  # the -lssd shape bundles its Titanium SSDs
 gce_instance_type_loader: 'c4-highcpu-32'
 gce_root_disk_type_loader: 'hyperdisk-balanced'
-# SCT-1539: measure every node's own disks, as on c4a-highmem-16-lssd, instead of the image's io-properties.
-force_run_iotune: true
+# SCT-1539: use the image's io-properties (read 332K IOPS / 1.36 GB/s, write 171K IOPS / 700 MB/s, the values iotune
+# measures on healthy nodes). In goodput mixed run d02fe641 iotune at boot measured one node at 392 MB/s of writes, and
+# the IO scheduler then held that node to the low value for the whole test.
+force_run_iotune: false
