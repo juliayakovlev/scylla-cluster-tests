@@ -154,6 +154,7 @@ from sdcm.utils.version_utils import (
 )
 from sdcm.utils.net import get_my_ip, to_inet_ntop_format
 from sdcm.utils.node import build_node_api_command
+from sdcm.utils.perftune_override import install_perftune_script
 from sdcm.utils.nvme_diagnostics import install_nvme_cli, collect_all_smart_logs, store_baseline_smart_logs
 from sdcm.wait import wait_for_log_lines
 from sdcm.sct_events import Severity
@@ -5419,6 +5420,9 @@ class BaseScyllaCluster:
         node.stop_scylla_server(verify_down=False)
         node.clean_scylla_data()
         node.remoter.sudo(cmd="rm -f /etc/scylla/ami_disabled", ignore_status=True)
+
+        if script_url := self.params.get("perftune_script_url"):
+            install_perftune_script(node, script_url)
 
         if network_interfaces_count(self.params) > 1:
             node.run_scylla_sysconfig_setup()

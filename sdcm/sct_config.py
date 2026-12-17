@@ -872,6 +872,14 @@ class SCTConfiguration(dict):
             help="enable peer verification for encrypted communication",
         ),
         dict(
+            name="perftune_script_url",
+            env="SCT_PERFTUNE_SCRIPT_URL",
+            type=str,
+            help="""URL of a perftune.py to install on DB nodes over the packaged one, before Scylla starts.
+            Scylla's cpuset is computed again with it. For testing an unreleased seastar perftune change,
+            e.g. the raw file of a seastar pull request branch.""",
+        ),
+        dict(
             name="client_encrypt_mtls",
             env="SCT_CLIENT_ENCRYPT_MTLS",
             type=boolean,
