@@ -123,6 +123,18 @@ class PerformanceConfigMixin(BaseModel):
         "median node, and a verdict ('slower host' or 'more work'). A node without `perf` or without the counters is "
         "skipped with a warning.",
     )
+    perf_nemesis_steady_state_wait: Boolean = SctField(
+        description="In the latency with nemesis tests, wait until the load is steady before the first nemesis, "
+        "instead of sleeping nemesis_interval. The wait starts when the load starts: it sleeps 5 minutes, then "
+        "every minute checks the Prometheus metrics of the cluster (throughput, P99, reactor utilization, cache hit "
+        "rate, tablet migrations) over the last 5 minutes. It ends after 3 steady checks in a row, or gives up "
+        "after nemesis_interval.",
+    )
+    perf_nemesis_write_dataset_gb: int = SctField(
+        description="With perf_nemesis_steady_state_wait, the write test also waits until the live data of the "
+        "cluster reaches this size in GB, so a write load that starts from an empty table builds the dataset that "
+        "the nemesis operations stream.",
+    )
     perf_overload_steps: DictOrStr = SctField(
         description="Goodput under overload, run after the gradual performance test found its best throughput "
         "within perf_gradual_latency_limit. One throttled step per factor offers factor x the best throughput, "

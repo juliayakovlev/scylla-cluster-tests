@@ -30,6 +30,7 @@ from sdcm.tester import ClusterTester, teardown_on_exception
 from sdcm.utils import loader_utils
 from sdcm.utils.decorators import latency_calculator_decorator, log_run_info, optional_stage
 from sdcm.utils.parallel_object import ParallelObject
+from sdcm.utils.steady_state import prometheus_query, wait_for_steady_state
 from upgrade_test import UpgradeTest
 
 KB = 1024
@@ -279,6 +280,32 @@ class PerformanceRegressionTest(ClusterTester, loader_utils.LoaderUtilsMixin):
         base_cmd_m = self.params.get("stress_cmd_m")
         self.run_workload(stress_cmd=base_cmd_m, nemesis=nemesis, sub_type="mixed")
 
+    def _wait_before_nemesis(self, sub_type, max_wait):
+        """Let the load settle before the first nemesis: a fixed sleep, or the steady-state wait.
+
+        The latency with nemesis tests run: preload, wait for no compactions (with no load running),
+        start the load, then this wait, then one nemesis cycle. So this wait covers what the load
+        itself changes: the cache warm-up, its own compactions and tablet migrations. With
+        perf_nemesis_steady_state_wait it takes at least 7 minutes and at most ``max_wait``
+        (nemesis_interval), see ``wait_for_steady_state``.
+        """
+        if not self.params.get("perf_nemesis_steady_state_wait"):
+            time.sleep(max_wait)
+            return
+        dataset_gb = self.params.get("perf_nemesis_write_dataset_gb") if sub_type == "write" else None
+        InfoEvent(message=f"Waiting for the steady state of the {sub_type} load (at most {max_wait:.0f}s)").publish()
+        result = wait_for_steady_state(
+            prometheus_query(self.prometheus_db), workload=sub_type, max_wait=max_wait, dataset_gb=dataset_gb
+        )
+        if result.steady:
+            InfoEvent(message=f"Steady state of the {sub_type} load after {result.waited:.0f}s").publish()
+        else:
+            InfoEvent(
+                message=f"No steady state of the {sub_type} load after {result.waited:.0f}s, starting the nemesis. "
+                f"Still moving: {'; '.join(result.moving)}",
+                severity=Severity.WARNING,
+            ).publish()
+
     def run_workload(self, stress_cmd, nemesis=False, sub_type=None):
         # create new document in ES with doc_id = test_id
         # allow to correctly save results for future compare
@@ -289,7 +316,7 @@ class PerformanceRegressionTest(ClusterTester, loader_utils.LoaderUtilsMixin):
         all_hdr_tags = [tag for queue in stress_queues for tag in queue.hdr_tags]
         if nemesis:
             interval = self.params.get("nemesis_interval")
-            time.sleep(interval * 60)  # Sleeping one interval (in minutes) before starting the nemesis
+            self._wait_before_nemesis(sub_type=sub_type, max_wait=interval * 60)
             self.db_cluster.add_nemesis(nemesis=self.get_nemesis_class(), tester_obj=self, hdr_tags=all_hdr_tags)
             self.db_cluster.start_nemesis(interval=interval, cycles_count=1)
             self._stop_load_when_nemesis_threads_end()

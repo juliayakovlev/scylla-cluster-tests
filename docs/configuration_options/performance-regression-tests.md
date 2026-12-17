@@ -149,6 +149,28 @@ If true, run `perf stat` on the scylla process of every DB node for 60 seconds i
 **type:** bool
 
 
+<a id="perf_nemesis_steady_state_wait"></a>
+
+## **perf_nemesis_steady_state_wait** / SCT_PERF_NEMESIS_STEADY_STATE_WAIT
+
+In the latency with nemesis tests, wait until the load is steady before the first nemesis, instead of sleeping [`nemesis_interval`](nemesis-chaos-testing.md#nemesis_interval). The wait starts when the load starts: it sleeps 5 minutes, then every minute checks the Prometheus metrics of the cluster (throughput, P99, reactor utilization, cache hit rate, tablet migrations) over the last 5 minutes. It ends after 3 steady checks in a row, or gives up after [`nemesis_interval`](nemesis-chaos-testing.md#nemesis_interval).
+
+**default:** False
+
+**type:** bool
+
+
+<a id="perf_nemesis_write_dataset_gb"></a>
+
+## **perf_nemesis_write_dataset_gb** / SCT_PERF_NEMESIS_WRITE_DATASET_GB
+
+With [`perf_nemesis_steady_state_wait`](#perf_nemesis_steady_state_wait), the write test also waits until the live data of the cluster reaches this size in GB, so a write load that starts from an empty table builds the dataset that the nemesis operations stream.
+
+**default:** N/A
+
+**type:** int
+
+
 <a id="perf_overload_steps"></a>
 
 ## **perf_overload_steps** / SCT_PERF_OVERLOAD_STEPS

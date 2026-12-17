@@ -1,0 +1,38 @@
+# SCT-1669: check the steady-state wait of the latency with nemesis test on minicloud, mixed load only.
+# Layered after test-cases/performance/perf-regression-latency-650gb-with-nemesis.yaml and before
+# configurations/minicloud.yaml. Validates the machinery only: every number is noise on 1-vCPU guests.
+#
+# A 1M-row preload, the compaction wait, then the mixed load over the preloaded keys;
+# the test waits for the steady state (at most nemesis_interval = 15 min), NoOpMonkey sleeps and the load stops.
+# Guest budget: 1 db x 4GiB + 1 loader x 2GiB + 1 monitor x 2GiB + 5GiB headroom = 13GiB.
+
+# minicloud offers the types of the steps job (lightweight mode sizes the guests itself).
+instance_type_db: 'i4i.4xlarge'
+instance_type_loader: 'c7i.8xlarge'
+instance_type_monitor: 't3.small'
+n_db_nodes: 1
+n_loaders: 1
+n_monitor_nodes: 1
+minicloud_lightweight_memory: '4GiB'
+use_placement_group: false
+use_capacity_reservation: false
+collect_nvme_diagnostics: false
+teardown_validators:
+  nvme:
+    enabled: false
+cs_extra_jvm_opts: '-Xms1g -Xmx1g'
+space_node_threshold: 1073741824
+test_duration: 120
+user_prefix: 'minicloud-perf-nemesis-steady-m'
+
+# NoOpMonkey runs no Manager repair, and Scylla Manager does not come up in time on minicloud.
+use_mgmt: false
+nemesis_class_name: 'NoOpMonkey'
+nemesis_selector: ''
+nemesis_interval: 15
+
+perf_nemesis_steady_state_wait: true
+
+# ~1 GB of 1 KB rows at RF=1.
+prepare_write_cmd: ["cassandra-stress write no-warmup cl=ALL n=1000000 -schema 'replication(strategy=NetworkTopologyStrategy,replication_factor=1)' -mode connectionsPerHost=8 cql3 native -rate threads=20 -col 'size=FIXED(1024) n=FIXED(1)' -pop seq=1..1000000"]
+stress_cmd_m: "cassandra-stress mixed no-warmup cl=QUORUM duration=60m -schema 'replication(strategy=NetworkTopologyStrategy,replication_factor=1)' -mode connectionsPerHost=8 cql3 native -rate 'threads=20 fixed=3000/s' -col 'size=FIXED(1024) n=FIXED(1)' -pop seq=1..1000000"
