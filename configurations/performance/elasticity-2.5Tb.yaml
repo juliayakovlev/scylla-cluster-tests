@@ -1,10 +1,22 @@
-prepare_write_cmd: ["cassandra-stress write no-warmup cl=ALL n=650000000 -schema 'replication(strategy=NetworkTopologyStrategy,replication_factor=3)' -mode cql3 native -rate threads=200 -col 'size=FIXED(128) n=FIXED(8)' -pop seq=1..650000000",
-                    "cassandra-stress write no-warmup cl=ALL n=650000000 -schema 'replication(strategy=NetworkTopologyStrategy,replication_factor=3)' -mode cql3 native -rate threads=200 -col 'size=FIXED(128) n=FIXED(8)' -pop seq=650000000..1300000000",
-                    "cassandra-stress write no-warmup cl=ALL n=650000000 -schema 'replication(strategy=NetworkTopologyStrategy,replication_factor=3)' -mode cql3 native -rate threads=200 -col 'size=FIXED(128) n=FIXED(8)' -pop seq=1300000000..1950000000",
-                    "cassandra-stress write no-warmup cl=ALL n=650000000 -schema 'replication(strategy=NetworkTopologyStrategy,replication_factor=3)' -mode cql3 native -rate threads=200 -col 'size=FIXED(128) n=FIXED(8)' -pop seq=1950000000..2600000000"]
+# 2.5TB elasticity overlay for the GCE z4d jobs, on top of perf-regression-latency-650gb-elasticity.yaml.
+# Preload and load match the i8g 2.5TB elasticity test (test-cases/performance/perf-regression-latency-2.5tb-elasticity.yaml),
+# so z4d-highmem-16 (16 vCPU, 126 GB) results compare with i8g.4xlarge (16 vCPU, 128 GB).
+prepare_write_cmd: ["cassandra-stress write no-warmup cl=ALL n=650000000 -schema 'replication(strategy=NetworkTopologyStrategy,replication_factor=3)' -mode cql3 native -rate threads=300 -col 'size=FIXED(128) n=FIXED(8)' -pop seq=1..650000000",
+                    "cassandra-stress write no-warmup cl=ALL n=650000000 -schema 'replication(strategy=NetworkTopologyStrategy,replication_factor=3)' -mode cql3 native -rate threads=300 -col 'size=FIXED(128) n=FIXED(8)' -pop seq=650000000..1300000000",
+                    "cassandra-stress write no-warmup cl=ALL n=650000000 -schema 'replication(strategy=NetworkTopologyStrategy,replication_factor=3)' -mode cql3 native -rate threads=300 -col 'size=FIXED(128) n=FIXED(8)' -pop seq=1300000000..1950000000",
+                    "cassandra-stress write no-warmup cl=ALL n=650000000 -schema 'replication(strategy=NetworkTopologyStrategy,replication_factor=3)' -mode cql3 native -rate threads=300 -col 'size=FIXED(128) n=FIXED(8)' -pop seq=1950000000..2600000000"]
 
-stress_cmd_w: "cassandra-stress write no-warmup cl=QUORUM duration=2850m -schema 'replication(strategy=NetworkTopologyStrategy,replication_factor=3)' -mode cql3 native -rate 'threads=250 fixed=20332/s' -col 'size=FIXED(128) n=FIXED(8)' -pop 'dist=gauss(1..650000000,325000000,9750000)' "
-stress_cmd_r: "cassandra-stress read no-warmup  cl=QUORUM duration=800m -schema 'replication(strategy=NetworkTopologyStrategy,replication_factor=3)' -mode cql3 native -rate 'threads=250 fixed=10310/s' -col 'size=FIXED(128) n=FIXED(8)' -pop 'dist=gauss(1..650000000,325000000,9750000)' "
-stress_cmd_m: "cassandra-stress mixed no-warmup cl=QUORUM duration=800m -schema 'replication(strategy=NetworkTopologyStrategy,replication_factor=3)' -mode cql3 native -rate 'threads=250 fixed=8750/s' -col 'size=FIXED(128) n=FIXED(8)' -pop 'dist=gauss(1..650000000,325000000,6500000)' "
+stress_cmd_w: "cassandra-stress write no-warmup cl=QUORUM duration=2850m -schema 'replication(strategy=NetworkTopologyStrategy,replication_factor=3)' -mode cql3 native -rate 'threads=350 fixed=40000/s' -col 'size=FIXED(128) n=FIXED(8)' -pop 'dist=gauss(1..2600000000,1300000000,39000000)' "
+stress_cmd_r: "cassandra-stress read no-warmup  cl=QUORUM duration=800m -schema 'replication(strategy=NetworkTopologyStrategy,replication_factor=3)' -mode cql3 native -rate 'threads=350 fixed=36000/s' -col 'size=FIXED(128) n=FIXED(8)' -pop 'dist=gauss(1..2600000000,1300000000,39000000)' "
+stress_cmd_m: "cassandra-stress mixed no-warmup cl=QUORUM duration=800m -schema 'replication(strategy=NetworkTopologyStrategy,replication_factor=3)' -mode cql3 native -rate 'threads=350 fixed=33000/s' -col 'size=FIXED(128) n=FIXED(8)' -pop 'dist=gauss(1..2600000000,1300000000,26000000)' "
 
 nemesis_add_node_cnt: 9
+
+# Same override as the i8g test: decommission of the added nodes migrates tablets for 2.5TB under mixed load,
+# taking up to 47 minutes (SCT-1040). latency-decorator-error-thresholds-nemesis-ent-tablets.yaml
+# must precede this file in test_config for the override to take effect.
+latency_decorator_error_thresholds:
+  mixed:
+    decommission_nodes:
+      duration:
+        fixed_limit: 2820
