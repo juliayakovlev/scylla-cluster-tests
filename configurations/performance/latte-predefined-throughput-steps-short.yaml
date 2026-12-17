@@ -1,0 +1,57 @@
+# Short variant of the latte predefined throughput steps write test, for staging checks only
+# (e.g. the per-step metric columns, SCT-1400): 2 write steps of 10 minutes each instead of
+# 5 steps that each write the whole 1.6B-row range.
+# Use on top of test-cases/performance/latte-perf-regression-predefined-throughput-steps-tablets.yaml
+# and configurations/performance/latte_gradual_load_steps_enterprise.yaml, with sub_tests
+# ["test_write_gradual_increase_load"].
+
+# Same commands as the test-case, but time-bound by the step duration instead of a cycle count
+stress_cmd_w:
+  - >-
+    latte run --function write --consistency QUORUM --duration $duration
+    --threads $threads --concurrency $concurrency $throttle
+    --start-cycle 1 --end-cycle 402653184
+    -P row_count=1610612736 -P offset=0
+    -P column_count=1 -P column_size=1024
+    data_dir/latte/latte_cs_alike.rn
+  - >-
+    latte run --function write --consistency QUORUM --duration $duration
+    --threads $threads --concurrency $concurrency $throttle
+    --start-cycle 402653185 --end-cycle 805306368
+    -P row_count=1610612736 -P offset=0
+    -P column_count=1 -P column_size=1024
+    data_dir/latte/latte_cs_alike.rn
+  - >-
+    latte run --function write --consistency QUORUM --duration $duration
+    --threads $threads --concurrency $concurrency $throttle
+    --start-cycle 805306369 --end-cycle 1207959552
+    -P row_count=1610612736 -P offset=0
+    -P column_count=1 -P column_size=1024
+    data_dir/latte/latte_cs_alike.rn
+  - >-
+    latte run --function write --consistency QUORUM --duration $duration
+    --threads $threads --concurrency $concurrency $throttle
+    --start-cycle 1207959553 --end-cycle 1610612736
+    -P row_count=1610612736 -P offset=0
+    -P column_count=1 -P column_size=1024
+    data_dir/latte/latte_cs_alike.rn
+
+perf_gradual_throttle_steps:
+  read:
+    - {threads: 32, concurrency: 55, rate: '300000'}
+    - {threads: 32, concurrency: 55, rate: 'unthrottled'}
+  mixed:
+    - {threads: 32, concurrency: 250, rate: '250000'}
+    - {threads: 32, concurrency: 250, rate: 'unthrottled'}
+  write:
+    - {threads: 32, concurrency: 20, rate: '300000'}
+    - {threads: 32, concurrency: 20, rate: 'unthrottled'}
+  read_disk_only:
+    - {threads: 32, concurrency: 45, rate: '100000'}
+    - {threads: 32, concurrency: 45, rate: 'unthrottled'}
+
+perf_gradual_step_duration:
+  read: '10m'
+  write: '10m'
+  mixed: '10m'
+  read_disk_only: '10m'
