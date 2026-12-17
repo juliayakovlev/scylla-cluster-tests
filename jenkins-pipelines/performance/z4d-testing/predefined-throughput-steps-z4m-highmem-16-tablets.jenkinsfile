@@ -4,7 +4,8 @@
 def lib = library identifier: 'sct@snapshot', retriever: legacySCM(scm)
 
 // SCT-1882: predefined throughput steps on z4m-highmem-16, as the z4d job (z4d step plan), with the I/O preset of
-// scylla-machine-image #1133 (SMI-352) written by SCT. Stock perftune: seastar#4000 covers only z4d.
+// scylla-machine-image #1133 (SMI-352) written by SCT, and the perftune.py of seastar#4041
+// (one IRQ thread on z4m), which gives 15 shards instead of 14.
 perfRegressionParallelPipeline(
     backend: "gce",
     gce_datacenter: "us-east4",
@@ -12,6 +13,6 @@ perfRegressionParallelPipeline(
     provision_type: 'on_demand',
     gce_project: 'gcp-sct-project-1',
     test_name: "performance_regression_gradual_grow_throughput.PerformanceRegressionPredefinedStepsTest",
-    test_config: '''["test-cases/performance/perf-regression-predefined-throughput-steps.yaml", "configurations/performance/cassandra_stress_gradual_load_steps_z4d.yaml", "configurations/c-s-driver-version-4.yaml", "configurations/disable_kms.yaml", "configurations/disable_speculative_retry.yaml", "configurations/performance/latency-decorator-error-thresholds-steps-ent-tablets.yaml", "configurations/gce/z4m-highmem-16.yaml"]''',
+    test_config: '''["test-cases/performance/perf-regression-predefined-throughput-steps.yaml", "configurations/performance/cassandra_stress_gradual_load_steps_z4d.yaml", "configurations/c-s-driver-version-4.yaml", "configurations/disable_kms.yaml", "configurations/disable_speculative_retry.yaml", "configurations/performance/latency-decorator-error-thresholds-steps-ent-tablets.yaml", "configurations/gce/z4m-highmem-16.yaml", "configurations/performance/perftune-one-irq-thread-z4m.yaml"]''',
     sub_tests: ["test_read_gradual_increase_load", "test_mixed_gradual_increase_load", "test_read_disk_only_gradual_increase_load", "test_write_gradual_increase_load"],
 )
