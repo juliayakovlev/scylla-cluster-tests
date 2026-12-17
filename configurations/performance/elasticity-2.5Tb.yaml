@@ -10,7 +10,12 @@ stress_cmd_w: "cassandra-stress write no-warmup cl=QUORUM duration=2850m -schema
 stress_cmd_r: "cassandra-stress read no-warmup  cl=QUORUM duration=800m -schema 'replication(strategy=NetworkTopologyStrategy,replication_factor=3)' -mode cql3 native -rate 'threads=350 fixed=36000/s' -col 'size=FIXED(128) n=FIXED(8)' -pop 'dist=gauss(1..2600000000,1300000000,39000000)' "
 stress_cmd_m: "cassandra-stress mixed no-warmup cl=QUORUM duration=800m -schema 'replication(strategy=NetworkTopologyStrategy,replication_factor=3)' -mode cql3 native -rate 'threads=350 fixed=33000/s' -col 'size=FIXED(128) n=FIXED(8)' -pop 'dist=gauss(1..2600000000,1300000000,26000000)' "
 
-nemesis_add_node_cnt: 9
+# Grow as the i8g test does: 3 -> 9 nodes with 6 half-size nodes (i8g adds 6 x i8g.2xlarge to 3 x i8g.4xlarge),
+# so the cluster doubles, matching the doubled load step. z4d has no 8-vCPU standardlssd type; z4d-highmem-8-highlssd
+# (8 vCPU, 63 GB, 1 x 3,500 GB local SSD) has the same disk as z4d-highmem-16-standardlssd. With 6 nodes all
+# decommissions also run at once (SCT runs at most 8 in parallel on a 4-vCPU runner).
+nemesis_add_node_cnt: 6
+nemesis_grow_shrink_instance_type: 'z4d-highmem-8-highlssd'
 
 # Same override as the i8g test: decommission of the added nodes migrates tablets for 2.5TB under mixed load,
 # taking up to 47 minutes (SCT-1040). latency-decorator-error-thresholds-nemesis-ent-tablets.yaml
