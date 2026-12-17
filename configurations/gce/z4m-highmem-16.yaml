@@ -1,0 +1,9 @@
+gce_instance_type_db: 'z4m-highmem-16'
+gce_root_disk_type_db: 'hyperdisk-balanced'
+gce_n_local_ssd_disk_db: 0  # z4m bundles its Titanium SSD
+gce_instance_type_loader: 'c4-highcpu-32'
+gce_root_disk_type_loader: 'hyperdisk-balanced'
+# The I/O preset of scylla-machine-image #1133 (SMI-352): images up to 2026.4.0 have no z4m preset.
+scylla_d_overrides_files:
+  - 'configurations/gce/z4m-highmem-16/scylla.d/io.conf'
+  - 'configurations/gce/z4m-highmem-16/scylla.d/io_properties.yaml'

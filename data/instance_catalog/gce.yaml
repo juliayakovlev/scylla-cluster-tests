@@ -10709,6 +10709,14 @@ instances:
     us-east4: 15.172149041
     us-central1: 15.172149041
     us-east5: 15.172149041
+- instance_type: z4m-highmem-16
+  family: z4m-highmem
+  vcpus: 16
+  memory_gb: 122.0
+  local_disk_gb: 14000.0
+  local_disk_count: 1
+  arch: x86_64
+  price_per_hour: {}
 - instance_type: z4d-highmem-16-standardlssd
   family: z4d-highmem-standardlssd
   vcpus: 16
